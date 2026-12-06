@@ -1,6 +1,6 @@
 # Contributing
 
-Follow the [organization contribution contract](https://github.com/TogetherWeOwn/.github/blob/main/CONTRIBUTING.md), use its PR template, and open PRs as drafts until implementation and verification are complete. Keep public text free of internal tracker references. Full suites, builds and required gates run on GitHub Actions for the exact PR head; local checks below are separate, bounded diagnostics, not a substitute for CI or independent review.
+Full suites, builds and gates run on GitHub Actions; the local checks below are bounded diagnostics, not a substitute for CI.
 
 ## Fresh install
 
@@ -65,11 +65,7 @@ The resolver only affects module imports in the launched test process. It does n
 
 `test/source-checks.test.mjs` exercises the existing in-memory common provider fixture with both trusted context and a copied principal. Its isolated `assertion.test.mjs` fixture intentionally asserts the wrong authorization result: the parent regression requires `ERR_ASSERTION` and exit 1, not merely successful module lookup. That fixture must not be included as a normal passing test selection. This tests harness failure propagation without changing security semantics. The historical Auth user-role example is not present in this repository; no historical reproduction is claimed.
 
-## CI evidence and cleanup
-
-The **Fresh source checks (no build)** Actions job starts from its own clean checkout and frozen install, runs the package commands and selected covering files, and asserts no emitted output or compiler cache exists. Normal CI still exercises built artifacts and full suites separately. Source-check failures feed `ci-ok`; no existing gate is waived. Record exact-head run/job links, test counts and conclusions. Missing/skipped required Actions jobs remain missing evidence.
-
-Before each push, rerun the bounded checks for the current diff; record every skip with its concrete reason. Never describe a failed/timeout check as passing. Full `npm test`, `npm run build`, root `npm run check`, plugin artifact builds and compatibility qualification remain Actions-only on shared hosts.
+## Cleanup
 
 When finished, remove **only** the cache/install you created:
 
