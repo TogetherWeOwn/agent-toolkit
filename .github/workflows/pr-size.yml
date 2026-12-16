@@ -95,4 +95,4 @@ jobs:
       contents: read
       issues: read
       pull-requests: read
-    uses: TogetherWeOwn/.github/.github/workflows/pr-size-weekly.yml@ac9ce8d63e0cebd19ede904ac79137190c329964
+    uses: TogetherWeOwn/.github/.github/workflows/pr-size-weekly.yml@2de77a333e6dd4501614aa355db9ba12f5e1ccbe
