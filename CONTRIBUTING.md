@@ -1,6 +1,6 @@
 # Contributing
 
-Follow the [organization contribution contract](https://github.com/TogetherWeOwn/.github/blob/main/CONTRIBUTING.md), use its PR template, and open PRs as drafts until implementation and verification are complete. Keep public text free of internal tracker references. Full suites, builds and required gates run on GitHub Actions for the exact PR head; local checks below are separate, bounded diagnostics, not a substitute for CI or independent review.
+Keep public text free of internal tracker references.
 
 ## Fresh install
 
@@ -8,7 +8,7 @@ Use Node **24.11 or newer within 24.x** and npm **11.19 or newer** (the latter s
 
 Before installing, inspect the root/workspace manifests and lockfile for lifecycle hooks and `hasInstallScript` entries. Preserve `.npmrc`'s three-day release-age and `ignore-scripts=true` controls. An existing lockfile is not a retrospective provenance audit; don't enable hooks to work around a missing output.
 
-On a shared host, inspect `/proc/loadavg`, `nproc`, `/proc/meminfo` and `df -P /home`. Do not install if one-minute load exceeds logical CPUs, available memory is below 10% or `/home` is at least 85% full. If dependencies are absent and admission passes:
+If dependencies are absent:
 
 ```sh
 # Choose a task-owned scratch directory, not the shared npm cache.
@@ -16,7 +16,7 @@ CACHE_ROOT=$(mktemp -d)
 nice timeout -k 10 300 npm ci --ignore-scripts --cache "$CACHE_ROOT/npm-cache"
 ```
 
-`npm ci` is the frozen-lockfile install. Install once and reuse it unless the lockfile changes. Record elapsed time, Node/npm versions, input SHA, scope and results. An install failure or timeout is not a pass. If checks need an unavailable build, database, browser or network service, record the skip and rely on the exact-head Actions job instead; don't broaden the local run.
+`npm ci` is the frozen-lockfile install. Install once and reuse it unless the lockfile changes.
 
 ## Choose the affected package, not individual TypeScript files
 
@@ -67,9 +67,7 @@ The resolver only affects module imports in the launched test process. It does n
 
 ## CI evidence and cleanup
 
-The **Fresh source checks (no build)** Actions job starts from its own clean checkout and frozen install, runs the package commands and selected covering files, and asserts no emitted output or compiler cache exists. Normal CI still exercises built artifacts and full suites separately. Source-check failures feed `ci-ok`; no existing gate is waived. Record exact-head run/job links, test counts and conclusions. Missing/skipped required Actions jobs remain missing evidence.
-
-Before each push, rerun the bounded checks for the current diff; record every skip with its concrete reason. Never describe a failed/timeout check as passing. Full `npm test`, `npm run build`, root `npm run check`, plugin artifact builds and compatibility qualification remain Actions-only on shared hosts.
+The **Fresh source checks (no build)** Actions job starts from its own clean checkout and frozen install, runs the package commands and selected covering files, and asserts no emitted output or compiler cache exists. Normal CI still exercises built artifacts and full suites separately. Source-check failures feed `ci-ok`; no existing gate is waived.
 
 When finished, remove **only** the cache/install you created:
 

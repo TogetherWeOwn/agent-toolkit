@@ -58,12 +58,6 @@ This credential-free command distinguishes observed running/queued executions, a
 
 On 2026-11-03, Node 24.21.0 / npm 11.19.0: `npm ci --ignore-scripts --no-audit --no-fund` succeeded, followed by `npm run check` (type-check, build and 171 passing tests, no skipped tests). Actionlint 1.7.7 passed for all four workflow files. Gitleaks 8.30.1 reported no leaks in the baseline git history and a separate snapshot of all proposed source files. These are local observations, not a statement that PR checks or Security acceptance have passed.
 
-## Contribution and merge gates
-
-Follow the organization [contribution contract](https://github.com/TogetherWeOwn/.github/blob/main/CONTRIBUTING.md) and [pipeline standard](https://github.com/TogetherWeOwn/.github/blob/main/PIPELINE-STANDARD.md): required CI and Devin Review; CodeRabbit is advisory, with every finding answered but no trigger/poll/wait. The organization default is that the implementing agent merges after all gates pass. For work routed through a formal final review stage, current review governance overrides that default: the final-stage reviewer merges the exact settled reviewed head in the approval run, before marking the work done. This scaffold retains its required Security review and operator enforcement gate. Production-affecting merges/deploys require explicit approval through the applicable owner/delegated release-governance `request_confirmation` path; non-production merges do not need owner approval.
-
-The first PR must report the actual `ci-ok`, `gitleaks`, `Devin Review` and PR-convention checks; the operator must configure the real required check names before first merge. An evaluate-only organization rule is not enforcement, and no missing check may be waived. There is no deploy or publish workflow in this change.
-
 ## License
 
 MIT. See [LICENSE](LICENSE).

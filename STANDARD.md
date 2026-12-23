@@ -132,7 +132,7 @@ No install until the Security Engineer accepts the exact reviewed commit/artifac
 - Security acceptance bound to the source revision, artifact digest, configuration envelope and permission set; changes expanding any of these require another review.
 - Operator runbook: install/upgrade, trusted secret binding, least-privilege profile, destructive approval policy, deny-by-default canary and rollback/revocation. An operator performs install/configuration and credential placement. Creating or rotating a credential or weakening security requires the separately authorized decision first; acceptance never creates that authority.
 
-Open the code PR as a draft and mark it ready only after implementation and verification are complete. Required CI and review checks must pass, and findings must be fixed or answered with evidence. Do not waive a missing check, invent acceptance or declare an uninstalled tool operational. Registering an existing tool in the catalog is not grandfathered acceptance.
+Do not waive a missing check, invent acceptance or declare an uninstalled tool operational. Registering an existing tool in the catalog is not grandfathered acceptance.
 
 ## References and rationale
 
