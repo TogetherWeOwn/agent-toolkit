@@ -15,6 +15,7 @@ test('reaction user objects return only projected identifiers', async () => {
   assert.equal(f.events.length, 2);
   assert.equal(f.events[0].phase, 'intent');
   assert.equal(f.events[1].phase, 'outcome');
+  assert.equal(f.events[0].event, f.events[1].event);
   assert.equal(f.events[1].outcome, 'success');
   assert.ok(!JSON.stringify({ result, events: f.events, logs: f.logs }).includes(marker));
   f.hygiene(result); f.done();
