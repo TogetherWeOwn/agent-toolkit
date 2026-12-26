@@ -55,3 +55,31 @@ test('reaction output validates fields and audits each outcome', async () => {
   assert.ok(!JSON.stringify({ result, events: f.events, logs: f.logs }).includes(marker));
   f.hygiene(result); f.done();
 });
+
+test('each reaction read pairs its audit outcome with its own intent and request ID', async () => {
+  const f = fixture(); f.config.policy.agents[0].profile = 'reviewer-read';
+  const path = `/channels/${channelId}/messages/${messageId}/reactions/ok`;
+  const reads = [
+    { id: '326474832151838733', requestId: 'reaction-first' },
+    { id: '326474832151838734', requestId: 'reaction-second' },
+  ];
+  for (const { id, requestId } of reads) {
+    f.read(path, [{ id }], { headers: { 'x-request-id': requestId } });
+    const result = await f.call('discord.reactions_list', { ...base, channelId, messageId, emoji: 'ok' });
+    assert.equal(result.data.ok, true);
+    assert.deepEqual(result.data.page, [{ id }]);
+    f.hygiene(result);
+  }
+  f.done();
+
+  assert.deepEqual(f.events.map(row => row.phase), ['intent', 'outcome', 'intent', 'outcome']);
+  for (const [i, { requestId }] of reads.entries()) {
+    const [intent, outcome] = f.events.slice(i * 2);
+    assert.match(intent.event, /\S/);
+    assert.equal(outcome.event, intent.event);
+    assert.equal(outcome.outcome, 'success');
+    assert.deepEqual(intent.requestIds, []);
+    assert.deepEqual(outcome.requestIds, [requestId]);
+  }
+  assert.notEqual(f.events[0].event, f.events[2].event);
+});
