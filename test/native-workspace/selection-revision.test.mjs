@@ -11,7 +11,6 @@ import { connect } from 'node:net';
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const home = process.env.HOME;
 const root = process.env.FIXTURE_ROOT;
-const reportPath = join(root, 'assertions.json');
 const report = { scope: 'actual native service; not HTTP, admission, inheritance or session coverage',
   stage: 'preflight', executed: 0, passed: 0, failed: 0, skipped: 0, assertions: [], cleanup: false };
 const pins = {
@@ -84,7 +83,66 @@ async function gitSnapshot(worktree, source) {
   };
 }
 
-await test('native stale revision and separate scheduling control', { timeout: 120_000 }, async t => {
+if (import.meta.main && root === undefined) {
+  test('pending intent keeps the explicitly selected repository', standaloneSelection);
+} else {
+  await test('native stale revision and separate scheduling control', { timeout: 120_000 }, supervisedWitness);
+}
+
+async function standaloneSelection(t) {
+  const { DatabaseSync } = await import('node:sqlite');
+  const { drizzle } = await import('drizzle-orm/node-postgres');
+  const { getTableColumns, getTableName } = await import('drizzle-orm');
+  const { issues, projects, projectWorkspaces, instanceSettings, plugins, pluginCompanySettings } =
+    await import('@paperclipai/db');
+  const server = import.meta.resolve('@paperclipai/server');
+  const { executionWorkspaceService } = await import(new URL('./services/execution-workspaces.js', server));
+
+  const sqlite = new DatabaseSync(':memory:');
+  t.after(() => sqlite.close());
+  for (const table of [issues, projects, projectWorkspaces, instanceSettings, plugins, pluginCompanySettings]) {
+    const columns = Object.values(getTableColumns(table)).map(column => `"${column.name}"`);
+    sqlite.exec(`CREATE TABLE "${getTableName(table)}" (${columns.join(', ')})`);
+  }
+  const companyId = randomUUID(), projectId = randomUUID();
+  const primaryId = randomUUID(), secondaryId = randomUUID();
+  sqlite.exec("INSERT INTO instance_settings (singleton_key, experimental) VALUES ('default', '{}')");
+  sqlite.prepare('INSERT INTO projects (id, company_id) VALUES (?, ?)').run(projectId, companyId);
+  const addRepo = sqlite.prepare(`INSERT INTO project_workspaces (id, company_id, project_id, repo_url, is_primary)
+    VALUES (?, ?, ?, ?, ?)`);
+  addRepo.run(primaryId, companyId, projectId, 'https://example.invalid/primary.git', 1);
+  addRepo.run(secondaryId, companyId, projectId, 'https://example.invalid/secondary.git', 0);
+  const addIssue = sqlite.prepare(`INSERT INTO issues (id, company_id, project_id, project_workspace_id, workspace_binding_revision)
+    VALUES (?, ?, ?, ?, 1)`);
+
+  // Direct node --test has no PostgreSQL supervisor. This private connection needs no row locks.
+  const db = drizzle({ client: {
+    async query({ text }, params) {
+      const stmt = sqlite.prepare(text.replace(/ for update$/, ''));
+      stmt.setReturnArrays(true);
+      const bindings = Object.fromEntries(params.map((value, i) =>
+        [`$${i + 1}`, typeof value === 'boolean' ? Number(value) : value]));
+      return { rows: stmt.all(bindings) };
+    },
+  } });
+  const service = executionWorkspaceService(db);
+  const actor = { type: 'board', source: 'local_implicit' };
+  for (const [name, projectWorkspaceId] of [['primary', primaryId], ['secondary', secondaryId]]) {
+    await t.test(name, async () => {
+      const issueId = randomUUID();
+      addIssue.run(issueId, companyId, projectId, primaryId);
+      const selection = { kind: 'configured_source', projectWorkspaceId, mode: 'managed_isolated' };
+      const result = await service.selectTaskWorkspace({ companyId, issueId, actor, selection,
+        requestKey: randomUUID(), expectedBindingRevision: 1 });
+      assert.equal(result.kind, 'scheduled');
+      const task = await service.inspectTaskWorkspace(companyId, issueId, actor);
+      assert.equal(task.pendingSelection.intent.selection.projectWorkspaceId, projectWorkspaceId);
+    });
+  }
+}
+
+async function supervisedWitness(t) {
+  const reportPath = join(root, 'assertions.json');
   let database, db, port;
   try {
     await ownedHome();
@@ -247,6 +305,16 @@ await test('native stale revision and separate scheduling control', { timeout: 1
         task.workspacePendingSelection?.requestKey === input.requestKey &&
         isDeepStrictEqual(task.workspacePendingSelection.intent.selection, input.selection));
       report.control = 'separate task mutation: revision 1 to 2 and pending intent; not admission';
+
+      const [secondaryRow] = await db.insert(projectWorkspaces).values({ companyId: company.id, projectId: project.id,
+        name: 'Secondary', sourceType: 'git_repo', repoUrl: 'https://example.invalid/native-secondary.git', isPrimary: false }).returning();
+      const secondary = await fixture('FIX-3');
+      const scheduled = await service.selectTaskWorkspace({ ...secondary, expectedBindingRevision: 1,
+        selection: { ...secondary.selection, projectWorkspaceId: secondaryRow.id } });
+      check('secondary repository selection schedules', scheduled.kind === 'scheduled');
+      const inspected = await service.inspectTaskWorkspace(secondary.companyId, secondary.issueId, secondary.actor);
+      check('pending selection retains the explicitly selected secondary repository',
+        inspected.pendingSelection?.intent?.selection?.projectWorkspaceId === secondaryRow.id);
       report.passed++;
     }));
     check('both witnesses executed without skip', report.executed === 2 && report.passed === 2);
@@ -277,4 +345,4 @@ await test('native stale revision and separate scheduling control', { timeout: 1
     await writeFile(reportPath, JSON.stringify(report, null, 2) + '\n', { flag: 'wx' });
     assert.ok(report.cleanup, 'verified fixture teardown required');
   }
-});
+}
