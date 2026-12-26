@@ -65,6 +65,30 @@ test('only guarded run admits work and success is recorded first', async t => {
   assert.deepEqual(await audit.run(good(), 100), { ok: true, value: 7 });
 });
 
+test('a rejected close preserves prior success and blocks retries before and after reopening', async t => {
+  const f = fixture(t), audit = f.open();
+  assert.deepEqual(await audit.run(good(), 100), { ok: true, value: 7 });
+  const [success] = audit.records();
+
+  const calls = [];
+  const operation = {
+    read: async () => { calls.push('read'); return 9; },
+    close: async () => { calls.push('close'); throw new Error('close failed'); },
+  };
+  assert.deepEqual(await audit.run(operation, 100), { ok: false });
+  assert.deepEqual(calls, ['read', 'close']);
+  assert.deepEqual(outcomes(audit), ['success', 'pending']);
+
+  assert.deepEqual(await audit.run(operation, 100), { ok: false });
+  assert.deepEqual(outcomes(audit), ['success', 'pending', 'refused']);
+
+  const reopened = f.open();
+  assert.deepEqual(await reopened.run(operation, 100), { ok: false });
+  assert.deepEqual(calls, ['read', 'close']);
+  assert.deepEqual(outcomes(reopened), ['success', 'unknown', 'refused', 'refused']);
+  assert.deepEqual(reopened.records()[0], success);
+});
+
 test('concurrent and reopened owners fence the stale owner', async t => {
   const f = fixture(t), first = f.open(), second = f.open(), read = deferred(), started = deferred();
   const running = first.run({ read: async () => { started.resolve(); return read.promise; }, close: async () => {} }, 1000);
