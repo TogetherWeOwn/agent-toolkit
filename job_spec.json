@@ -1,0 +1,18 @@
+{
+  "attempt": 1,
+  "environment": "github-hosted-ubuntu-24.04",
+  "job_identity": "job-probe-agent-toolkit-300d3cd9-a1-399042a06520",
+  "mode": "diagnose",
+  "model": "gpt-6.3-astra",
+  "private_work": true,
+  "reasoning_effort": "high",
+  "ref_tag": "eng-queue-job-probe-agent-toolkit-300d3cd98187c6-r1",
+  "repo": "TogetherWeOwn/agent-toolkit",
+  "require_environment_measurement": true,
+  "require_isolation_checks": false,
+  "revision": "092b580f4de604286cfdd201e2afc384dc18c2b2",
+  "setup": "full",
+  "start_by": 1798292552,
+  "task": "job-probe-agent-toolkit-300d3cd98187c6-r1",
+  "timeout_seconds": 3600
+}
